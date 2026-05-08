@@ -1,9 +1,15 @@
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from models import product
 from Database import Sessionlocal ,engine
 import Database_model
 from sqlalchemy.orm import Session
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware
+    ,allow_origins=["http://localhost:3000"]
+    ,allow_methods=["*"]
+    )
 
 Database_model.base.metadata.create_all(bind=engine)
 @app.get("/")
@@ -23,28 +29,28 @@ def get_db():
         db.close()
 def init_db():
     db = Sessionlocal()
-    count = db.query 
-    if count ==0:
+    count = db.query(Database_model.product).count()
+    if count == 0:
         for product in Products:
             db.add(Database_model.product(**product.model_dump()))
     db.commit()
 init_db()
-@app.get("/Products")
+@app.get("/products/")
 def get_all_products(db: Session = Depends(get_db)):
     db_products = db.query(Database_model.product).all()
     return db_products
-@app.get("/Product/{id}")
+@app.get("/products/{id}")
 def get_product_by_id(id: int, db: Session = Depends(get_db)):
     db_product = db.query(Database_model.product).filter(Database_model.product.id == id).first()
     if db_product:
         return db_product
     return "Product not found"
-@app.post("/Product")
+@app.post("/products/")
 def create_product(product: product, db: Session = Depends(get_db)):
     db.add(Database_model.product(**product.model_dump()))
     db.commit()
     return product
-@app.put("/Product/")
+@app.put("/products/{id}")
 def update_product(id: int, product: product, db: Session = Depends(get_db)):
     db_product = db.query(Database_model.product).filter(Database_model.product.id == id).first()
     if db_product:
@@ -56,7 +62,7 @@ def update_product(id: int, product: product, db: Session = Depends(get_db)):
         return "Product Updated Successfully"
     else:
         return "Product not found"
-@app.delete("/Product/")
+@app.delete("/products/{id}")
 def delete_product(id: int, db: Session = Depends(get_db)):
     db_product = db.query(Database_model.product).filter(Database_model.product.id == id).first()
     if db_product:
